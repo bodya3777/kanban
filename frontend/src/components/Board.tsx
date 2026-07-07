@@ -1,8 +1,9 @@
 import { DndContext, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 
 import type { BoardDetail } from '../api/types'
-import { Column } from './Column'
 import type { CardFormValues } from './CardModal'
+import { Column } from './Column'
+import { resolveCardDrop } from './resolveCardDrop'
 
 interface BoardProps {
   board: BoardDetail
@@ -21,32 +22,12 @@ export function Board({ board, onCreateCard, onUpdateCard, onDeleteCard, onMoveC
       return
     }
 
-    const cardId = Number(active.id)
-    const overId = over.id
-
-    const sourceColumn = board.columns.find((column) =>
-      column.cards.some((card) => card.id === cardId),
-    )
-    if (!sourceColumn) {
+    const target = resolveCardDrop(board, active.id, over.id)
+    if (!target) {
       return
     }
 
-    let targetColumn = board.columns.find((column) => column.id === overId)
-    let targetPosition: number
-
-    if (targetColumn) {
-      targetPosition = targetColumn.cards.length
-    } else {
-      targetColumn = board.columns.find((column) =>
-        column.cards.some((card) => card.id === overId),
-      )
-      if (!targetColumn) {
-        return
-      }
-      targetPosition = targetColumn.cards.findIndex((card) => card.id === overId)
-    }
-
-    onMoveCard(cardId, targetColumn.id, targetPosition)
+    onMoveCard(target.cardId, target.columnId, target.position)
   }
 
   return (
