@@ -1,18 +1,18 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from kanban.database.models.card import Priority
 
 
 class CardCreate(BaseModel):
-    title: str
+    title: str = Field(max_length=255)
     description: str | None = None
     priority: Priority = Priority.MEDIUM
 
 
 class CardUpdate(BaseModel):
-    title: str | None = None
+    title: str | None = Field(default=None, max_length=255)
     description: str | None = None
     priority: Priority | None = None
 

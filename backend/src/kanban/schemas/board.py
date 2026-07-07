@@ -1,12 +1,12 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 from kanban.schemas.column import ColumnDetail
 
 
 class BoardCreate(BaseModel):
-    name: str
+    name: str = Field(max_length=255)
 
 
 class BoardRead(BaseModel):

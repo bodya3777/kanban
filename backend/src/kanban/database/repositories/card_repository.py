@@ -31,10 +31,11 @@ class CardRepository:
     async def get_by_id(self, card_id: int) -> Card | None:
         return await self.session.get(Card, card_id)
 
-    async def list_by_column(self, column_id: int) -> list[Card]:
-        result = await self.session.execute(
-            select(Card).where(Card.column_id == column_id).order_by(Card.position)
-        )
+    async def list_by_column(self, column_id: int, *, for_update: bool = False) -> list[Card]:
+        query = select(Card).where(Card.column_id == column_id).order_by(Card.position)
+        if for_update:
+            query = query.with_for_update()
+        result = await self.session.execute(query)
         return list(result.scalars().all())
 
     async def save(self, card: Card) -> Card:

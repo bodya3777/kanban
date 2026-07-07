@@ -1,3 +1,5 @@
+import asyncio
+
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from kanban.core.exceptions import ConflictError, InvalidCredentialsError
@@ -14,11 +16,14 @@ class AuthService:
         existing = await self.users.get_by_email(email)
         if existing is not None:
             raise ConflictError("email already registered")
-        return await self.users.create(email, hash_password(password))
+        hashed_password = await asyncio.to_thread(hash_password, password)
+        return await self.users.create(email, hashed_password)
 
     async def authenticate(self, email: str, password: str) -> User:
         user = await self.users.get_by_email(email)
-        if user is None or not verify_password(password, user.hashed_password):
+        if user is None:
+            raise InvalidCredentialsError("invalid email or password")
+        if not await asyncio.to_thread(verify_password, password, user.hashed_password):
             raise InvalidCredentialsError("invalid email or password")
         return user
 

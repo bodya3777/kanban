@@ -2,7 +2,7 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError
+from argon2.exceptions import Argon2Error
 
 from kanban.core.settings import get_settings
 
@@ -18,7 +18,7 @@ def hash_password(password: str) -> str:
 def verify_password(password: str, hashed_password: str) -> bool:
     try:
         return _password_hasher.verify(hashed_password, password)
-    except VerifyMismatchError:
+    except Argon2Error:
         return False
 
 

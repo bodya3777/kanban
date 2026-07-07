@@ -1,10 +1,10 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from kanban.core.exceptions import NotFoundError
 from kanban.database.models.board import Board
 from kanban.database.models.column import ColumnName
 from kanban.database.repositories.board_repository import BoardRepository
 from kanban.database.repositories.column_repository import ColumnRepository
+from kanban.services.authorization import get_owned_board
 
 FIXED_COLUMNS = (ColumnName.TODO, ColumnName.IN_PROGRESS, ColumnName.DONE)
 
@@ -27,10 +27,7 @@ class BoardService:
         return await self.boards.list_by_owner(owner_id)
 
     async def get_board(self, owner_id: int, board_id: int) -> Board:
-        board = await self.boards.get_by_id(board_id)
-        if board is None or board.owner_id != owner_id:
-            raise NotFoundError("board not found")
-        return board
+        return await get_owned_board(self.boards, owner_id, board_id)
 
     async def delete_board(self, owner_id: int, board_id: int) -> None:
         board = await self.get_board(owner_id, board_id)

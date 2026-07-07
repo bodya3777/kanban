@@ -18,6 +18,12 @@ class ColumnRepository:
     async def get_by_id(self, column_id: int) -> Column | None:
         return await self.session.get(Column, column_id)
 
+    async def lock(self, column_id: int) -> Column | None:
+        result = await self.session.execute(
+            select(Column).where(Column.id == column_id).with_for_update()
+        )
+        return result.scalar_one_or_none()
+
     async def list_by_board(self, board_id: int) -> list[Column]:
         result = await self.session.execute(
             select(Column).where(Column.board_id == board_id).order_by(Column.position)

@@ -1,7 +1,10 @@
+from typing import cast
+
 from fastapi import APIRouter, status
 
 from kanban.core.dependencies import CardServiceDep, CurrentUser
 from kanban.schemas.card import CardCreate, CardMove, CardRead, CardUpdate
+from kanban.services.card_service import CardUpdateFields
 
 router = APIRouter(tags=["cards"])
 
@@ -30,9 +33,8 @@ async def list_cards(
 async def update_card(
     card_id: int, payload: CardUpdate, current_user: CurrentUser, service: CardServiceDep
 ) -> CardRead:
-    card = await service.update_card(
-        current_user.id, card_id, payload.title, payload.description, payload.priority
-    )
+    updates = cast(CardUpdateFields, payload.model_dump(exclude_unset=True))
+    card = await service.update_card(current_user.id, card_id, updates)
     return CardRead.model_validate(card)
 
 
