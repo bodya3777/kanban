@@ -16,9 +16,17 @@ interface CardModalProps {
   onSubmit: (values: CardFormValues) => void
   initialCard?: Card
   submitting?: boolean
+  error?: string | null
 }
 
-export function CardModal({ open, onClose, onSubmit, initialCard, submitting }: CardModalProps) {
+export function CardModal({
+  open,
+  onClose,
+  onSubmit,
+  initialCard,
+  submitting,
+  error,
+}: CardModalProps) {
   const [title, setTitle] = useState(initialCard?.title ?? '')
   const [description, setDescription] = useState(initialCard?.description ?? '')
   const [priority, setPriority] = useState<Priority>(initialCard?.priority ?? 'medium')
@@ -65,6 +73,7 @@ export function CardModal({ open, onClose, onSubmit, initialCard, submitting }: 
             <option value="high">High</option>
           </select>
         </label>
+        {error && <p className="text-sm text-danger">{error}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancel

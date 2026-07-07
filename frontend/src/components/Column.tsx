@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 
+import { getErrorMessage } from '../api/client'
 import type { Column as ColumnData } from '../api/types'
 import { Button } from './Button'
 import { Card } from './Card'
@@ -21,25 +22,60 @@ const COLUMN_ACCENT: Record<ColumnData['name'], string> = {
 
 interface ColumnProps {
   column: ColumnData
-  onCreateCard: (columnId: number, values: CardFormValues) => void
-  onUpdateCard: (cardId: number, values: CardFormValues) => void
-  onDeleteCard: (cardId: number) => void
+  onCreateCard: (columnId: number, values: CardFormValues) => Promise<void>
+  onUpdateCard: (cardId: number, values: CardFormValues) => Promise<void>
+  onDeleteCard: (cardId: number) => Promise<void>
 }
 
 export function Column({ column, onCreateCard, onUpdateCard, onDeleteCard }: ColumnProps) {
   const { setNodeRef } = useDroppable({ id: column.id })
   const [modalMode, setModalMode] = useState<'closed' | 'create' | number>('closed')
+  const [submitting, setSubmitting] = useState(false)
+  const [modalError, setModalError] = useState<string | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const editingCard =
     typeof modalMode === 'number' ? column.cards.find((card) => card.id === modalMode) : undefined
 
-  function handleSubmit(values: CardFormValues) {
-    if (typeof modalMode === 'number') {
-      onUpdateCard(modalMode, values)
-    } else {
-      onCreateCard(column.id, values)
-    }
+  function openCreateModal() {
+    setModalError(null)
+    setModalMode('create')
+  }
+
+  function openEditModal(cardId: number) {
+    setModalError(null)
+    setModalMode(cardId)
+  }
+
+  function closeModal() {
     setModalMode('closed')
+    setModalError(null)
+  }
+
+  async function handleSubmit(values: CardFormValues) {
+    setSubmitting(true)
+    setModalError(null)
+    try {
+      if (typeof modalMode === 'number') {
+        await onUpdateCard(modalMode, values)
+      } else {
+        await onCreateCard(column.id, values)
+      }
+      setModalMode('closed')
+    } catch (error) {
+      setModalError(getErrorMessage(error))
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  async function handleDelete(cardId: number) {
+    setDeleteError(null)
+    try {
+      await onDeleteCard(cardId)
+    } catch (error) {
+      setDeleteError(getErrorMessage(error))
+    }
   }
 
   return (
@@ -52,6 +88,8 @@ export function Column({ column, onCreateCard, onUpdateCard, onDeleteCard }: Col
         <span className="text-xs text-text-secondary">{column.cards.length}</span>
       </div>
 
+      {deleteError && <p className="text-xs text-danger">{deleteError}</p>}
+
       <SortableContext
         items={column.cards.map((card) => card.id)}
         strategy={verticalListSortingStrategy}
@@ -61,23 +99,25 @@ export function Column({ column, onCreateCard, onUpdateCard, onDeleteCard }: Col
             <Card
               key={card.id}
               card={card}
-              onEdit={() => setModalMode(card.id)}
-              onDelete={() => onDeleteCard(card.id)}
+              onEdit={() => openEditModal(card.id)}
+              onDelete={() => handleDelete(card.id)}
             />
           ))}
         </div>
       </SortableContext>
 
-      <Button variant="secondary" onClick={() => setModalMode('create')}>
+      <Button variant="secondary" onClick={openCreateModal}>
         + Add card
       </Button>
 
       <CardModal
         key={typeof modalMode === 'number' ? modalMode : 'new'}
         open={modalMode !== 'closed'}
-        onClose={() => setModalMode('closed')}
+        onClose={closeModal}
         onSubmit={handleSubmit}
         initialCard={editingCard}
+        submitting={submitting}
+        error={modalError}
       />
     </div>
   )

@@ -7,9 +7,9 @@ import { resolveCardDrop } from './resolveCardDrop'
 
 interface BoardProps {
   board: BoardDetail
-  onCreateCard: (columnId: number, values: CardFormValues) => void
-  onUpdateCard: (cardId: number, values: CardFormValues) => void
-  onDeleteCard: (cardId: number) => void
+  onCreateCard: (columnId: number, values: CardFormValues) => Promise<void>
+  onUpdateCard: (cardId: number, values: CardFormValues) => Promise<void>
+  onDeleteCard: (cardId: number) => Promise<void>
   onMoveCard: (cardId: number, columnId: number, position: number) => void
 }
 

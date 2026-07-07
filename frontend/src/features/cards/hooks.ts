@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { createCard, deleteCard, moveCard, updateCard } from '../../api/cards'
 import type { CreateCardInput, UpdateCardInput } from '../../api/cards'
+import type { BoardDetail } from '../../api/types'
+import { applyOptimisticCardMove } from './applyOptimisticCardMove'
 
 export function useCreateCard(boardId: number) {
   const queryClient = useQueryClient()
@@ -35,20 +37,37 @@ export function useDeleteCard(boardId: number) {
   })
 }
 
+interface MoveCardArgs {
+  cardId: number
+  columnId: number
+  position: number
+}
+
 export function useMoveCard(boardId: number) {
   const queryClient = useQueryClient()
+  const queryKey = ['boards', boardId]
+
   return useMutation({
-    mutationFn: ({
-      cardId,
-      columnId,
-      position,
-    }: {
-      cardId: number
-      columnId: number
-      position: number
-    }) => moveCard(cardId, columnId, position),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['boards', boardId] })
+    mutationFn: ({ cardId, columnId, position }: MoveCardArgs) =>
+      moveCard(cardId, columnId, position),
+    onMutate: async ({ cardId, columnId, position }: MoveCardArgs) => {
+      await queryClient.cancelQueries({ queryKey })
+      const previousBoard = queryClient.getQueryData<BoardDetail>(queryKey)
+      if (previousBoard) {
+        queryClient.setQueryData<BoardDetail>(
+          queryKey,
+          applyOptimisticCardMove(previousBoard, cardId, columnId, position),
+        )
+      }
+      return { previousBoard }
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousBoard) {
+        queryClient.setQueryData(queryKey, context.previousBoard)
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey })
     },
   })
 }

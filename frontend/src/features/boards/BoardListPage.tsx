@@ -6,7 +6,7 @@ import { useAuth } from '../auth/useAuth'
 import { useBoards, useCreateBoard } from './hooks'
 
 export function BoardListPage() {
-  const { data: boards, isLoading } = useBoards()
+  const { data: boards, isLoading, isError } = useBoards()
   const createBoard = useCreateBoard()
   const { logout } = useAuth()
   const [name, setName] = useState('')
@@ -41,6 +41,7 @@ export function BoardListPage() {
       </form>
 
       {isLoading && <p className="text-text-secondary">Loading...</p>}
+      {isError && <p className="text-danger">Could not load your boards. Please try again.</p>}
 
       <ul className="flex flex-col gap-2">
         {boards?.map((board) => (

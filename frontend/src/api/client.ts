@@ -1,4 +1,4 @@
-import { getStoredToken } from './token'
+import { clearStoredToken, getStoredToken } from './token'
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL
 
@@ -11,6 +11,13 @@ export class ApiError extends Error {
   }
 }
 
+export function getErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    return error.message
+  }
+  return 'Something went wrong. Please try again.'
+}
+
 interface RequestOptions {
   method?: string
   body?: unknown
@@ -18,6 +25,14 @@ interface RequestOptions {
 
 interface ErrorPayload {
   detail?: string
+}
+
+type UnauthorizedListener = () => void
+
+let unauthorizedListener: UnauthorizedListener | null = null
+
+export function setUnauthorizedListener(listener: UnauthorizedListener | null): void {
+  unauthorizedListener = listener
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
@@ -35,6 +50,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   if (!response.ok) {
     const payload = (await response.json().catch(() => null)) as ErrorPayload | null
+    if (response.status === 401) {
+      clearStoredToken()
+      unauthorizedListener?.()
+    }
     throw new ApiError(response.status, payload?.detail ?? response.statusText)
   }
 

@@ -1,24 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { apiRequest } from './client'
-import { clearStoredToken, setStoredToken } from './token'
-
-function mockFetch(body: unknown, init: Partial<{ ok: boolean; status: number; statusText: string }> = {}) {
-  const response = {
-    ok: init.ok ?? true,
-    status: init.status ?? 200,
-    statusText: init.statusText ?? 'OK',
-    json: async () => body,
-  } as Response
-  const fetchMock = vi.fn().mockResolvedValue(response)
-  vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
-}
+import { mockFetch } from '../test/mockFetch'
+import { apiRequest, setUnauthorizedListener } from './client'
+import { clearStoredToken, getStoredToken, setStoredToken } from './token'
 
 describe('apiRequest', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     clearStoredToken()
+    setUnauthorizedListener(null)
   })
 
   it('returns parsed JSON on success', async () => {
@@ -43,7 +33,10 @@ describe('apiRequest', () => {
 
     await apiRequest('/boards')
 
-    const [, options] = fetchMock.mock.calls[0] as [string, RequestInit & { headers: Record<string, string> }]
+    const [, options] = fetchMock.mock.calls[0] as [
+      string,
+      RequestInit & { headers: Record<string, string> },
+    ]
     expect(options.headers.Authorization).toBe('Bearer test-token')
   })
 
@@ -52,15 +45,15 @@ describe('apiRequest', () => {
 
     await apiRequest('/boards')
 
-    const [, options] = fetchMock.mock.calls[0] as [string, RequestInit & { headers: Record<string, string> }]
+    const [, options] = fetchMock.mock.calls[0] as [
+      string,
+      RequestInit & { headers: Record<string, string> },
+    ]
     expect(options.headers.Authorization).toBeUndefined()
   })
 
   it('throws an ApiError with the response detail message on failure', async () => {
-    mockFetch(
-      { detail: 'board not found' },
-      { ok: false, status: 404, statusText: 'Not Found' },
-    )
+    mockFetch({ detail: 'board not found' }, { ok: false, status: 404, statusText: 'Not Found' })
 
     await expect(apiRequest('/boards/999')).rejects.toMatchObject({
       status: 404,
@@ -83,5 +76,24 @@ describe('apiRequest', () => {
       status: 500,
       message: 'Internal Server Error',
     })
+  })
+
+  it('clears the stored token on a 401 response', async () => {
+    setStoredToken('expired-token')
+    mockFetch({ detail: 'invalid token' }, { ok: false, status: 401 })
+
+    await expect(apiRequest('/boards')).rejects.toMatchObject({ status: 401 })
+
+    expect(getStoredToken()).toBeNull()
+  })
+
+  it('notifies the registered unauthorized listener on a 401 response', async () => {
+    const listener = vi.fn()
+    setUnauthorizedListener(listener)
+    mockFetch({ detail: 'invalid token' }, { ok: false, status: 401 })
+
+    await expect(apiRequest('/boards')).rejects.toMatchObject({ status: 401 })
+
+    expect(listener).toHaveBeenCalledOnce()
   })
 })

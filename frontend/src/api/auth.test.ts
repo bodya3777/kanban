@@ -1,17 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { mockFetch } from '../test/mockFetch'
 import { login, register } from './auth'
-
-function mockFetch(body: unknown, status = 200) {
-  const fetchMock = vi.fn().mockResolvedValue({
-    ok: status < 400,
-    status,
-    statusText: 'OK',
-    json: async () => body,
-  } as Response)
-  vi.stubGlobal('fetch', fetchMock)
-  return fetchMock
-}
 
 describe('auth api client', () => {
   afterEach(() => {
@@ -21,7 +11,7 @@ describe('auth api client', () => {
   it('register posts email and password to /auth/register', async () => {
     const fetchMock = mockFetch(
       { id: 1, email: 'a@example.com', created_at: '2024-01-01' },
-      201,
+      { status: 201 },
     )
 
     await register('a@example.com', 'supersecret1')
@@ -31,6 +21,15 @@ describe('auth api client', () => {
     expect(JSON.parse(options.body as string)).toEqual({
       email: 'a@example.com',
       password: 'supersecret1',
+    })
+  })
+
+  it('rejects with ApiError when registering an already-taken email', async () => {
+    mockFetch({ detail: 'email already registered' }, { status: 409 })
+
+    await expect(register('a@example.com', 'supersecret1')).rejects.toMatchObject({
+      status: 409,
+      message: 'email already registered',
     })
   })
 
@@ -45,7 +44,7 @@ describe('auth api client', () => {
   })
 
   it('rejects with ApiError on invalid credentials', async () => {
-    mockFetch({ detail: 'invalid email or password' }, 401)
+    mockFetch({ detail: 'invalid email or password' }, { status: 401 })
 
     await expect(login('a@example.com', 'wrong')).rejects.toMatchObject({
       status: 401,

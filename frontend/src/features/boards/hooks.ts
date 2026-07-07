@@ -7,7 +7,11 @@ export function useBoards() {
 }
 
 export function useBoard(boardId: number) {
-  return useQuery({ queryKey: ['boards', boardId], queryFn: () => getBoard(boardId) })
+  return useQuery({
+    queryKey: ['boards', boardId],
+    queryFn: () => getBoard(boardId),
+    enabled: Number.isInteger(boardId) && boardId > 0,
+  })
 }
 
 export function useCreateBoard() {

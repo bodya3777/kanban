@@ -27,17 +27,21 @@ const sampleColumn: ColumnData = {
 }
 
 interface RenderOverrides {
-  onCreateCard?: (columnId: number, values: CardFormValues) => void
-  onUpdateCard?: (cardId: number, values: CardFormValues) => void
-  onDeleteCard?: (cardId: number) => void
+  onCreateCard?: (columnId: number, values: CardFormValues) => Promise<void>
+  onUpdateCard?: (cardId: number, values: CardFormValues) => Promise<void>
+  onDeleteCard?: (cardId: number) => Promise<void>
 }
 
 function renderColumn(overrides: RenderOverrides = {}) {
   const props = {
     column: sampleColumn,
-    onCreateCard: vi.fn<(columnId: number, values: CardFormValues) => void>(),
-    onUpdateCard: vi.fn<(cardId: number, values: CardFormValues) => void>(),
-    onDeleteCard: vi.fn<(cardId: number) => void>(),
+    onCreateCard: vi.fn<(columnId: number, values: CardFormValues) => Promise<void>>(() =>
+      Promise.resolve(),
+    ),
+    onUpdateCard: vi.fn<(cardId: number, values: CardFormValues) => Promise<void>>(() =>
+      Promise.resolve(),
+    ),
+    onDeleteCard: vi.fn<(cardId: number) => Promise<void>>(() => Promise.resolve()),
     ...overrides,
   }
   render(
@@ -57,7 +61,9 @@ describe('Column', () => {
   })
 
   it('opens the create card modal and submits a new card', async () => {
-    const onCreateCard = vi.fn<(columnId: number, values: CardFormValues) => void>()
+    const onCreateCard = vi.fn<(columnId: number, values: CardFormValues) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
     renderColumn({ onCreateCard })
 
     await userEvent.click(screen.getByText('+ Add card'))
@@ -71,8 +77,37 @@ describe('Column', () => {
     })
   })
 
+  it('closes the modal only after the create mutation resolves', async () => {
+    const onCreateCard = vi.fn<(columnId: number, values: CardFormValues) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
+    renderColumn({ onCreateCard })
+
+    await userEvent.click(screen.getByText('+ Add card'))
+    await userEvent.type(screen.getByLabelText('Title'), 'New task')
+    await userEvent.click(screen.getByText('Create'))
+
+    expect(screen.queryByText('New card')).not.toBeInTheDocument()
+  })
+
+  it('keeps the modal open and shows an error when creating a card fails', async () => {
+    const onCreateCard = vi.fn<(columnId: number, values: CardFormValues) => Promise<void>>(() =>
+      Promise.reject(new Error('network error')),
+    )
+    renderColumn({ onCreateCard })
+
+    await userEvent.click(screen.getByText('+ Add card'))
+    await userEvent.type(screen.getByLabelText('Title'), 'New task')
+    await userEvent.click(screen.getByText('Create'))
+
+    expect(await screen.findByText('network error')).toBeInTheDocument()
+    expect(screen.getByText('New card')).toBeInTheDocument()
+  })
+
   it('opens the edit modal for an existing card and submits changes', async () => {
-    const onUpdateCard = vi.fn<(cardId: number, values: CardFormValues) => void>()
+    const onUpdateCard = vi.fn<(cardId: number, values: CardFormValues) => Promise<void>>(() =>
+      Promise.resolve(),
+    )
     renderColumn({ onUpdateCard })
 
     await userEvent.click(screen.getByText('Edit'))
@@ -89,11 +124,22 @@ describe('Column', () => {
   })
 
   it('calls onDeleteCard when deleting a card', async () => {
-    const onDeleteCard = vi.fn<(cardId: number) => void>()
+    const onDeleteCard = vi.fn<(cardId: number) => Promise<void>>(() => Promise.resolve())
     renderColumn({ onDeleteCard })
 
     await userEvent.click(screen.getByText('Delete'))
 
     expect(onDeleteCard).toHaveBeenCalledWith(1)
+  })
+
+  it('shows an error message when deleting a card fails', async () => {
+    const onDeleteCard = vi.fn<(cardId: number) => Promise<void>>(() =>
+      Promise.reject(new Error('delete failed')),
+    )
+    renderColumn({ onDeleteCard })
+
+    await userEvent.click(screen.getByText('Delete'))
+
+    expect(await screen.findByText('delete failed')).toBeInTheDocument()
   })
 })
