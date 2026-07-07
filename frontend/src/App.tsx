@@ -1,8 +1,23 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+
+import { BoardListPage } from './features/boards/BoardListPage'
+import { BoardPage } from './features/boards/BoardPage'
+
+const queryClient = new QueryClient()
+
 function App() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <h1 className="text-2xl font-semibold text-text-primary">Kanban Board</h1>
-    </div>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <div className="min-h-screen bg-background">
+          <Routes>
+            <Route path="/" element={<BoardListPage />} />
+            <Route path="/boards/:boardId" element={<BoardPage />} />
+          </Routes>
+        </div>
+      </BrowserRouter>
+    </QueryClientProvider>
   )
 }
 

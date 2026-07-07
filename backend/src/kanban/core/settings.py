@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     database_url: str = "mysql+asyncmy://kanban:kanban@localhost:3306/kanban"
     jwt_secret: str = "change-me"
     jwt_access_token_expire_minutes: int = 60 * 24
+    cors_allowed_origins: list[str] = ["http://localhost:5173"]
 
 
 @lru_cache
