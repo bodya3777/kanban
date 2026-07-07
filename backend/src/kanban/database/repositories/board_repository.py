@@ -13,7 +13,7 @@ class BoardRepository:
     async def create(self, owner_id: int, name: str) -> Board:
         board = Board(owner_id=owner_id, name=name)
         self.session.add(board)
-        await self.session.commit()
+        await self.session.flush()
         await self.session.refresh(board)
         return board
 
@@ -33,4 +33,4 @@ class BoardRepository:
 
     async def delete(self, board: Board) -> None:
         await self.session.delete(board)
-        await self.session.commit()
+        await self.session.flush()

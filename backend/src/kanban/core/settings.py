@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     app_name: str = "Kanban Board API"
     environment: str = "development"
     database_url: str = "mysql+asyncmy://kanban:kanban@localhost:3306/kanban"
+    jwt_secret: str = "change-me"
+    jwt_access_token_expire_minutes: int = 60 * 24
 
 
 @lru_cache

@@ -24,7 +24,7 @@ class CardRepository:
             position=position,
         )
         self.session.add(card)
-        await self.session.commit()
+        await self.session.flush()
         await self.session.refresh(card)
         return card
 
@@ -38,10 +38,10 @@ class CardRepository:
         return list(result.scalars().all())
 
     async def save(self, card: Card) -> Card:
-        await self.session.commit()
+        await self.session.flush()
         await self.session.refresh(card)
         return card
 
     async def delete(self, card: Card) -> None:
         await self.session.delete(card)
-        await self.session.commit()
+        await self.session.flush()

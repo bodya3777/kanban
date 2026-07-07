@@ -11,7 +11,7 @@ class ColumnRepository:
     async def create(self, board_id: int, name: ColumnName, position: int) -> Column:
         column = Column(board_id=board_id, name=name, position=position)
         self.session.add(column)
-        await self.session.commit()
+        await self.session.flush()
         await self.session.refresh(column)
         return column
 
