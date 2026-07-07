@@ -2,11 +2,13 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Button } from '../../components/Button'
+import { useAuth } from '../auth/useAuth'
 import { useBoards, useCreateBoard } from './hooks'
 
 export function BoardListPage() {
   const { data: boards, isLoading } = useBoards()
   const createBoard = useCreateBoard()
+  const { logout } = useAuth()
   const [name, setName] = useState('')
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -19,7 +21,12 @@ export function BoardListPage() {
 
   return (
     <div className="mx-auto max-w-2xl p-6">
-      <h1 className="mb-4 text-xl font-semibold text-text-primary">Your boards</h1>
+      <div className="mb-4 flex items-center justify-between">
+        <h1 className="text-xl font-semibold text-text-primary">Your boards</h1>
+        <button className="text-sm text-primary hover:underline" onClick={logout}>
+          Log out
+        </button>
+      </div>
 
       <form onSubmit={handleSubmit} className="mb-6 flex gap-2">
         <input
