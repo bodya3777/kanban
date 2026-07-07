@@ -8,6 +8,7 @@ class Settings(BaseSettings):
 
     app_name: str = "Kanban Board API"
     environment: str = "development"
+    database_url: str = "mysql+asyncmy://kanban:kanban@localhost:3306/kanban"
 
 
 @lru_cache
